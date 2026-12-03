@@ -204,6 +204,10 @@ export function main(): void {
       vin: 'WBADT43452G123456', registration: '1TL0280', registrationNation: 'CZ', load: 'passengers',
     },
     card: null, secondCard: null, manual: [], simulated: [], vehicleEvents: [],
+    simulatedConditions: [
+      { atUtc: dayUtc + 60 * MINUTE, kind: 'out' },
+      { atUtc: dayUtc + 120 * MINUTE, kind: 'out_end' },
+    ],
     imported: {
       ...cardFields,
       cardNumber: '1111111111111111', firstName: 'Jiří', surname: 'Říha', lastWithdrawalUtc: null,
@@ -228,6 +232,12 @@ export function main(): void {
   assert.ok(textRows.some((row) => row.includes('00h30 41 km')))
   assert.ok(textRows.some((row) => row.includes('FIRST')))
   assert.ok(textRows.some((row) => row.includes('SECOND')))
+  const outStart = textRows.indexOf('  02:00 -----OUT-----')
+  assert.deepEqual(rows[outStart - 1], [2, ...' 02:00 00h30'])
+  assert.deepEqual(rows[outStart], [...'  02:00 -----OUT', 59, ...'-----'])
+  const outEnd = textRows.indexOf('  03:00 -----OUT-----')
+  assert.deepEqual(rows[outEnd - 1], [8, ...' 03:00 00h20 ', 2, 2])
+  assert.deepEqual(rows[outEnd], [...'  03:00 -----', 59, ...'OUT-----'])
   assert.ok(!textRows.includes('Přeprava Říha'))
   assert.ok(!textRows.some((row) => row.includes('IČO')))
   for (const slot of [1, 2] as const) {

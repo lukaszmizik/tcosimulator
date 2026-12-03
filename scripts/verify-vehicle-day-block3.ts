@@ -518,8 +518,8 @@ export function main(): void {
   assert.deepEqual(slotLines(outDuring, 1).slice(1, 5), [
     '(14)---',
     '(8) 08:00 04h00',
-    '  09:00 OUT(59)',
-    '  10:00 (59)OUT',
+    '  09:00 -----OUT(59)-----',
+    '  10:00 -----(59)OUT-----',
   ])
   assert.equal(slotLines(outDuring, 1).filter((row) => row.includes('(8)')).length, 1)
 
@@ -553,22 +553,32 @@ export function main(): void {
     ],
   })
   assert.deepEqual(slotLines(several, 1).filter((row) => row.startsWith('  ')), [
-    '  08:30 OUT(59)',
+    '  08:30 -----OUT(59)-----',
     '  09:30 (49)(59)',
     '  10:30 (59)(49)',
-    '  11:00 (59)OUT',
+    '  11:00 -----(59)OUT-----',
   ])
   assert.equal(slotLines(several, 1).filter((row) => row.startsWith('(8)')).length, 1)
 
   // D. Událost přesně na hranici dvou aktivit.
   const onBoundary = rows({
     insertedHolders: [], printedAtUtc: evening,
-    history: [...rest(8, 11), ...work(11, 13)],
+    history: [...rest(8, 11), ...work(11, 13), ...rest(13, 14)],
     ferry: [{ minuteStartUtc: DAY + 11 * hour, type: 'activation' }],
+    out: [
+      { minuteStartUtc: DAY + 11 * hour, type: 'activation' },
+      { minuteStartUtc: DAY + 13 * hour, type: 'deactivation' },
+    ],
   })
-  const boundary = slotLines(onBoundary, 1)
-  assert.ok(boundary.indexOf('(8) 08:00 03h00') < boundary.indexOf('  11:00 (49)(59)'))
-  assert.ok(boundary.indexOf('  11:00 (49)(59)') < boundary.indexOf('(9) 11:00 02h00'))
+  assert.deepEqual(slotLines(onBoundary, 1).slice(1), [
+    '(14)---',
+    '(8) 08:00 03h00',
+    '  11:00 (49)(59)',
+    '(9) 11:00 02h00',
+    '  11:00 -----OUT(59)-----',
+    '(8) 13:00 01h00',
+    '  13:00 -----(59)OUT-----',
+  ])
 
   // E. Událost bez uložené aktivity v daném okamžiku.
   const inGap = rows({
@@ -577,8 +587,8 @@ export function main(): void {
     out: [{ minuteStartUtc: DAY + 10 * hour, type: 'activation' }],
   })
   const gap = slotLines(inGap, 1)
-  assert.ok(gap.indexOf('(8) 08:00 01h00') < gap.indexOf('  10:00 OUT(59)'))
-  assert.ok(gap.indexOf('  10:00 OUT(59)') < gap.indexOf('(9) 11:00 01h00'))
+  assert.ok(gap.indexOf('(8) 08:00 01h00') < gap.indexOf('  10:00 -----OUT(59)-----'))
+  assert.ok(gap.indexOf('  10:00 -----OUT(59)-----') < gap.indexOf('(9) 11:00 01h00'))
   const noActivity = slotLines(rows({
     insertedHolders: [], printedAtUtc: evening,
     out: [{ minuteStartUtc: DAY + 9 * hour + 30 * 60 * 1000, type: 'activation' }],
@@ -586,7 +596,7 @@ export function main(): void {
   assert.deepEqual(noActivity, [
     '-----------(12)------------',
     '---',
-    '  09:30 OUT(59)',
+    '  09:30 -----OUT(59)-----',
   ])
 
   // F. OUT aktivní přes půlnoc.
@@ -602,13 +612,13 @@ export function main(): void {
   const slot1At = overnightText.findIndex((row) => row.startsWith('-') && row.includes('(12)'))
   assert.ok(outBanner >= 0 && outBanner < slot1At)
   assert.equal(overnightText.some((row) => row.includes('OUT(59)')), false)
-  assert.ok(slotLines(overnight, 1).includes('  08:30 (59)OUT'))
+  assert.ok(slotLines(overnight, 1).includes('  08:30 -----(59)OUT-----'))
   const previousDay = rows({
     insertedHolders: [], selectedDayUtc: DAY - dayMs, printedAtUtc: evening,
     history: fillMinutes(DAY - 2 * hour, DAY, 'rest'),
     out: [{ minuteStartUtc: DAY - hour, type: 'activation' }],
   })
-  assert.ok(slotLines(previousDay, 1).includes('  23:00 OUT(59)'))
+  assert.ok(slotLines(previousDay, 1).includes('  23:00 -----OUT(59)-----'))
   assert.equal(previousDay.map(line).some((row) => row.startsWith('-') && row.includes('OUT') && !row.includes('(12)')), false)
 
   // G. Šachta 1 a 2: značky jen ve šachtě 1, chronologie oddělená.
@@ -630,14 +640,14 @@ export function main(): void {
     isUtc: false, localOffsetMs: 2 * hour,
   })
   assert.equal(block9(localCrossing)[1], '       15.01.2026')
-  assert.ok(slotLines(localCrossing, 1).includes('  01:30 OUT(59)'))
+  assert.ok(slotLines(localCrossing, 1).includes('  01:30 -----OUT(59)-----'))
   assert.equal(slotLines(localCrossing, 1).some((row) => row.includes('23:30')), false)
   const utcCrossing = rows({
     insertedHolders: [], selectedDayUtc: DAY, printedAtUtc: DAY + dayMs,
     history: rest(22, 24),
     out: [{ minuteStartUtc: late, type: 'activation' }],
   })
-  assert.ok(slotLines(utcCrossing, 1).includes('  23:30 OUT(59)'))
+  assert.ok(slotLines(utcCrossing, 1).includes('  23:30 -----OUT(59)-----'))
   assert.equal(rows({
     insertedHolders: [], selectedDayUtc: DAY + dayMs, printedAtUtc: DAY + 2 * dayMs,
     out: [{ minuteStartUtc: late, type: 'activation' }],

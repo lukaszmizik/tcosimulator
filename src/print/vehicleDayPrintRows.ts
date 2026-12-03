@@ -6,7 +6,7 @@ import {
   NO_CARD, type ActivityHistoryEntry, type ActivityKind, type DayOdometerRecord, type EventLogEntry,
   type FerryTrainEvent, type OutModeEvent, type RecordedGpsLocation, type SecondActivitySnapshot,
 } from '../TachoTypes'
-import { createPrintRows, duration, printDateUtc, printTimeUtc, type PrintCell } from './driverCardPrintRows'
+import { createPrintRows, duration, printDateUtc, printTimeUtc } from './driverCardPrintRows'
 
 const MINUTE = 60_000
 const DAY = 1_440 * MINUTE
@@ -148,7 +148,7 @@ export function buildVehicleDayPrintRows(input: VehicleDayPrintData & {
     entries.set(currentMinute, { ...recent, minuteStartUtc: currentMinute, isCrew: input.isCrew })
   }
   const day = [...entries.values()].sort((a, b) => a.minuteStartUtc - b.minuteStartUtc)
-  const { rows, add, separator, addLocalTimeWarning } = createPrintRows()
+  const { rows, add, separator, addLocalTimeWarning, addOutCondition } = createPrintRows()
 
   if (!isUtc) {
     addLocalTimeWarning()
@@ -243,14 +243,12 @@ export function buildVehicleDayPrintRows(input: VehicleDayPrintData & {
 
   // Blok [10f]: čas a piktogram specifické podmínky. 59 = od/do podle DTCO 4.1b.
   // Šachta 2 je neopakuje: manuál je řadí do chronologie šachty 1, [10h] je jen šachta 2.
-  const conditions: { at: number; pictograms: PrintCell[] }[] = [
-    ...input.out.filter((event) => inDay(event.minuteStartUtc)).map((event) => ({
-      at: event.minuteStartUtc,
-      pictograms: event.type === 'activation' ? ['OUT', 59] : [59, 'OUT'],
-    })),
+  const conditions = [
     ...input.ferry.filter((event) => inDay(event.minuteStartUtc)).map((event) => ({
-      at: event.minuteStartUtc,
-      pictograms: event.type === 'activation' ? [49, 59] : [59, 49],
+      at: event.minuteStartUtc, kind: 'ferry' as const, isStart: event.type === 'activation',
+    })),
+    ...input.out.filter((event) => inDay(event.minuteStartUtc)).map((event) => ({
+      at: event.minuteStartUtc, kind: 'out' as const, isStart: event.type === 'activation',
     })),
   ].sort((a, b) => a.at - b.at)
   const lastOutBefore = input.out.filter((event) => event.minuteStartUtc < from)
@@ -268,9 +266,10 @@ export function buildVehicleDayPrintRows(input: VehicleDayPrintData & {
     let previous: Segment | undefined
     const addMark = () => {
       const mark = marks[markIndex++]
-      add('  ', stamp(mark.at), ' ', ...mark.pictograms)
+      if (mark.kind === 'out') addOutCondition(stamp(mark.at), mark.isStart)
+      else add('  ', stamp(mark.at), ' ', ...(mark.isStart ? [49, 59] : [59, 49]))
     }
-    for (const segment of segments) {
+    for (const [index, segment] of segments.entries()) {
       if (!previous || previous.cardId !== segment.cardId || previous.end !== segment.start) {
         if (previous) separator()
         cardHeader(segment.cardId)
@@ -279,7 +278,13 @@ export function buildVehicleDayPrintRows(input: VehicleDayPrintData & {
       add(symbols[segment.activity], ' ', stamp(segment.start),
         segment.open ? '' : ' ' + duration(segment.end - segment.start),
         ...(segment.crew ? [' ', 2, 2] : []))
-      while (markIndex < marks.length && marks[markIndex].at <= segment.end) addMark()
+      const nextStart = segments[index + 1]?.start
+      while (markIndex < marks.length && marks[markIndex].at <= segment.end) {
+        const mark = marks[markIndex]
+        // OUT se tiskne pod řádkem činnosti se stejným časem.
+        if (mark.kind === 'out' && mark.at === segment.end && mark.at === nextStart) break
+        addMark()
+      }
       previous = segment
       const key = segment.cardId === NO_CARD || !segment.cardId
         ? `${slot}:${segment.cardId ?? "?"}` : segment.cardId

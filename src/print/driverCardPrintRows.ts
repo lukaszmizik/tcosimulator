@@ -55,13 +55,18 @@ export function createPrintRows() {
   }
   const separator = (...parts: PrintCell[]) => rows.push(divider(...parts))
 
+  const addOutCondition = (time: string, isStart: boolean) => {
+    const marker: PrintCell[] = isStart ? ['OUT', 59] : [59, 'OUT']
+    add('  ', time, ' -----', ...marker, '-----')
+  }
+
   const addLocalTimeWarning = () => {
     separator()
     add('!!! No legal printout!!!')
     separator()
   }
 
-  return { rows, add, separator, addLocalTimeWarning }
+  return { rows, add, separator, addLocalTimeWarning, addOutCondition }
 }
 
 function kilometers(km: number): string {
@@ -112,7 +117,7 @@ export function buildDriverCardPrintRows(input: DailyCardPrintInput): PrintRow[]
   const to = Math.min(day.dayEndMs, printedAtUtc)
   const inDay = (at: number) => at >= from && at < to
   const stamp = (at: number) => printTimeUtc(at + offset)
-  const { rows, add, separator, addLocalTimeWarning } = createPrintRows()
+  const { rows, add, separator, addLocalTimeWarning, addOutCondition } = createPrintRows()
 
   function addHolder(data: ReturnType<typeof printCardHolder>, icon: number) {
     separator(icon)
@@ -214,7 +219,7 @@ export function buildDriverCardPrintRows(input: DailyCardPrintInput): PrintRow[]
 
   function addCondition(item: PrintMark) {
     if (item.kind === 'out' || item.kind === 'out_end') {
-      add(item.kind === 'out' ? 'OUT ' : ' OUT', ' ', stamp(item.atUtc), item.kind === 'out' ? ' +' : ' -')
+      addOutCondition(stamp(item.atUtc), item.kind === 'out')
     } else if (item.kind === 'ferry' || item.kind === 'ferry_end') {
       add(49, ' ', stamp(item.atUtc), item.kind === 'ferry' ? ' +' : ' -')
     }

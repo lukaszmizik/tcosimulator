@@ -277,7 +277,6 @@ function retranslateStickyInfoItem(item: InfoItem, t: Translations): InfoItem {
   const ip = t.infoPanel
   const id = item.id
   if (id === 'standby-mode') return { ...item, message: ip.standbyModeInfo }
-  if (id === 'insert-card') return { ...item, message: ip.insertCardToSlot1, keepWhenExpired: true }
   if (id === 'wizard-last-removal-wait' || id === 'wizard-last-removal-period') {
     const time = item.message.match(/\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}/)?.[0] ?? ''
     const template = id === 'wizard-last-removal-period' ? ip.lastRemovalPeriod : ip.lastRemovalWait
@@ -659,7 +658,6 @@ export function useInfoPanelItems(props: {
       type: 'info',
       message: t.infoPanel.insertCardToSlot1,
       activeOnly: true,
-      keepWhenExpired: true,
     })
   }
 

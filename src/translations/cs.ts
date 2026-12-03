@@ -60,7 +60,7 @@ export const cs: Translations = {
   infoPanel: {
     standbyModeInfo: 'Zařízení je v režimu Stand-by. Zapni zapalování tlačítkem Start.\nVše je ve vývoji, případné chyby mi nahlaš na lukas@zmizik.com',
     insertCardToSlot1: 'Pro zahájení řízení klepni na slot 1 a vyber kartu, nebo ji do slotu přetáhni.', // 1
-    drivingWithoutCard: 'Bezpečně zastav. Až vozidlo stojí, vlož kartu řidiče do slotu 1. Tlačítkem OK potvrzuješ pouze hlášení. Událost se zapisuje do paměti tachografu.', // 2
+    drivingWithoutCard: 'Bezpečně zastav vozidlo a teprve potom vlož kartu řidiče do slotu 1. Tlačítkem OK potvrzuješ pouze hlášení. Událost se zapisuje do paměti tachografu.', // 2
     break415: 'Výstraha 4 h 15 min. Zbývá {remaining} řízení. {advice} Zobrazení výstrahy je viditelné ve VDO datech při dálkovém stažení (není to zákonná událost VU).', // 3
     break415Pending: 'Výstraha 4 h 15 min. Blížíš se limitu 4 h 30 min řízení. {advice} Zobrazení výstrahy je viditelné ve VDO datech při dálkovém stažení (není to zákonná událost VU).',
     break430: 'Překročil jsi 4 h 30 min řízení. {advice} Zobrazení výstrahy je viditelné ve VDO datech při dálkovém stažení (není to zákonná událost typu porušení bezpečnosti).', // 4

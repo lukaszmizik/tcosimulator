@@ -59,8 +59,8 @@ export const en: Translations = {
   },
   infoPanel: {
     standbyModeInfo: 'Device is in Stand-by mode. Turn on ignition with the Start button.\nEverything is under development, please report any bugs to lukas@zmizik.com',
-    insertCardToSlot1: 'To start driving, insert any card into slot no. 1 by dragging.', // 1
-    drivingWithoutCard: 'Stop safely. When the vehicle is stationary, insert the driver card into slot 1. OK only confirms the message. The event is recorded in the tachograph memory.', // 2
+    insertCardToSlot1: 'Before driving, click slot 1 and select a card, or drag a card into the slot.', // 1
+    drivingWithoutCard: 'Bring the vehicle to a safe stop before inserting the driver card into slot 1. OK only confirms the message. The event is recorded in the tachograph memory.', // 2
     break415: 'Warning at 4 h 15 min. {remaining} of driving left. {advice} That the warning was shown is visible in VDO data on remote download (it is not a legal VU event).', // 3
     break415Pending: 'Warning at 4 h 15 min. You are approaching the 4 h 30 min driving limit. {advice} That the warning was shown is visible in VDO data on remote download (it is not a legal VU event).',
     break430: 'You have exceeded 4 h 30 min of driving. {advice} That the warning was shown is visible in VDO data on remote download (it is not a legal “security breach” event).', // 4

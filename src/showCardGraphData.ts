@@ -46,11 +46,16 @@ function buildSlot(input: ShowCardGraphInput, card: CardData, slot: 1 | 2) {
     for (const entry of entries) {
       const { driver1CardId, driver2CardId } = entry
       let kind = entry[currentDriver]
-      if (driver1CardId && ids.has(driver1CardId)) kind = entry.driver1
-      else if (driver2CardId && ids.has(driver2CardId)) kind = entry.driver2
-      else if (!owned || driver1CardId != null || driver2CardId != null) continue
+      let recordedSlot: 1 | 2 = slot
+      if (driver1CardId && ids.has(driver1CardId)) {
+        kind = entry.driver1
+        recordedSlot = 1
+      } else if (driver2CardId && ids.has(driver2CardId)) {
+        kind = entry.driver2
+        recordedSlot = 2
+      } else if (!owned || driver1CardId != null || driver2CardId != null) continue
       // Starší záznam bez identifikátorů lze převzít jen z vlastní historie karty.
-      minutes.set(entry.minuteStartUtc, { ...entry, [currentDriver]: kind })
+      minutes.set(entry.minuteStartUtc, { ...entry, [currentDriver]: kind, recordedSlot })
     }
   }
 

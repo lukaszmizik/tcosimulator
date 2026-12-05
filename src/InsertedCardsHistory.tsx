@@ -79,7 +79,7 @@ export function InsertedCardsHistory({
 }) {
   const { language, t } = useLanguage()
   const graphLanguage = language === 'ru' ? 'ru' : 'cs'
-  const [clockMode, setClockMode] = useState<ClockMode>('local')
+  const [clockMode, setClockMode] = useState<ClockMode>('utc')
   const cards = [
     slot1 ? { slot: 1 as const, record: slot1 } : null,
     slot2 ? { slot: 2 as const, record: slot2 } : null,

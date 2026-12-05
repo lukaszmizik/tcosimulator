@@ -65,7 +65,9 @@ function mergedActivities(days: DayData[]): GraphActivity[] {
       last &&
       last.endMs === act.startMs &&
       last.type === act.type &&
-      last.isManualEntry === act.isManualEntry
+      last.isManualEntry === act.isManualEntry &&
+      last.isCrew === act.isCrew &&
+      last.slot === act.slot
     ) {
       last.endMs = act.endMs
       last.durationMinutes = Math.round((act.endMs - last.startMs) / 60000)
@@ -84,6 +86,8 @@ function toGraphActivity(act: ParsedActivity): GraphActivity {
     durationMinutes: act.durationMinutes,
     originalDurationMinutes: act.originalDurationMinutes,
     isManualEntry: act.isManualEntry,
+    isCrew: act.isCrew,
+    slot: act.slot,
     gpsLocation: act.gpsLocation,
   }
 }
@@ -132,7 +136,7 @@ export function SimulatorCardGraph({
   headingNote?: string
 }) {
   const { language, t } = useLanguage()
-  const [clockMode, setClockMode] = useState<ClockMode>('local')
+  const [clockMode, setClockMode] = useState<ClockMode>('utc')
   const graphLanguage = language === 'ru' ? 'ru' : 'cs'
   const view = useMemo(() => {
     const secondary = data.card2Data

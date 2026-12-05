@@ -121,6 +121,7 @@ export function simulatorToGraphData(
         durationMinutes,
         originalDurationMinutes: durationMinutes,
         isManualEntry: seg.isManualEntry ?? false,
+        slot: slotIndex,
       })
     }
   }
@@ -136,9 +137,13 @@ export function simulatorToGraphData(
     }
     const type = KIND_TO_ACTIVITY_TYPE[kind] ?? 'odpočinek'
     const startMs = e.minuteStartUtc
+    const crew = e.isCrew === true
+    const slot = e.recordedSlot ?? slotIndex
     let endMs = startMs + 60000
     while (i + 1 < activityHistory.length && activityHistory[i + 1]![driverKey] === kind &&
-           activityHistory[i + 1]!.minuteStartUtc === endMs) {
+           activityHistory[i + 1]!.minuteStartUtc === endMs &&
+           (activityHistory[i + 1]!.isCrew === true) === crew &&
+           (activityHistory[i + 1]!.recordedSlot ?? slotIndex) === slot) {
       i++
       endMs = activityHistory[i]!.minuteStartUtc + 60000
     }
@@ -152,6 +157,8 @@ export function simulatorToGraphData(
       durationMinutes,
       originalDurationMinutes: durRest ?? durationMinutes,
       isManualEntry: false,
+      isCrew: crew,
+      slot,
       gpsLocation: e.gpsLocation,
     })
     i++
@@ -181,6 +188,7 @@ export function simulatorToGraphData(
       durationMinutes,
       originalDurationMinutes: durationMinutes,
       isManualEntry: (segIsCountry ? next : seg).isManualEntry ?? false,
+      slot: slotIndex,
     })
   }
 
@@ -218,7 +226,7 @@ export function simulatorToGraphData(
       merged.push(...nextMerged)
     } else {
       const last = merged[merged.length - 1]
-      if (last && last.endMs === block.startMs && last.type === block.type && last.isManualEntry === block.isManualEntry) {
+      if (last && last.endMs === block.startMs && last.type === block.type && last.isManualEntry === block.isManualEntry && last.isCrew === block.isCrew && last.slot === block.slot) {
         last.endMs = block.endMs
         last.durationMinutes = Math.round((last.endMs - last.startMs) / 60000)
         last.originalDurationMinutes = last.durationMinutes
@@ -235,11 +243,13 @@ export function simulatorToGraphData(
   const countryMarkers: CountryMarker[] = countrySegments.map((s) => {
     const d = new Date(segmentToMsUtc(s))
     const timeStr = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`
+    const atUtc = segmentToMsUtc(s)
     return {
       activityId: s.activityId as CountryMarker['activityId'],
       countryCode: s.countryCode ?? 'CZ',
       timeStr,
-      dateStr: msToDateStr(segmentToMsUtc(s)),
+      dateStr: msToDateStr(atUtc),
+      recordedAtUtc: atUtc,
     }
   })
 

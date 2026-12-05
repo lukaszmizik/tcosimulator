@@ -14,6 +14,10 @@ export type ParsedActivity = {
   originalDurationMinutes?: number
   /** Pravda, pokud aktivita pochází z manuálního zadání průvodcem. */
   isManualEntry?: boolean
+  /** Příznak osádky z minuty, ve které byla karta ve vozidle. */
+  isCrew?: boolean
+  /** 1 = slot řidiče, 2 = slot spolujezdce. */
+  slot?: 1 | 2
   /** GPS pozice (např. název města) – z activityHistory */
   gpsLocation?: string
 }
@@ -54,6 +58,8 @@ export type CountryMarker = {
   countryCode: string
   timeStr: string
   dateStr: string
+  /** Původní okamžik v UTC. Graf podle něj drží značku při přepnutí místního času. */
+  recordedAtUtc?: number
 }
 
 export type ParseWorkWeekResult = {
@@ -191,6 +197,8 @@ export function activitiesByDay(activities: ParsedActivity[], options?: Activiti
         durationMinutes,
         originalDurationMinutes: act.originalDurationMinutes ?? act.durationMinutes,
         isManualEntry: act.isManualEntry,
+        isCrew: act.isCrew,
+        slot: act.slot,
         gpsLocation: act.gpsLocation,
       })
       cursor = segEnd

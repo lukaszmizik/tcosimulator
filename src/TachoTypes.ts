@@ -36,6 +36,8 @@ export const NO_CARD = 'NO_CARD' as const
 export type ActivityHistoryEntry = {
   minuteStartUtc: number
   isCrew?: boolean
+  /** Šachta, ve které karta tuto minutu skutečně jela. Jen pro sestavení grafu. */
+  recordedSlot?: 1 | 2
   driver1: ActivityKind
   driver2: ActivityKind
   gpsLocation?: string

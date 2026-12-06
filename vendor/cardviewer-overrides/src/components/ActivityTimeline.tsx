@@ -10,6 +10,7 @@ import {
   isCountryMark,
   layoutMarks,
   markText,
+  anchorAtTrackCenter,
   clampDayPan,
   mergeCrewIntervals,
   modeLanes,
@@ -198,9 +199,20 @@ export function ActivityTimeline({
     setPanMinute(pan)
   }
 
+  function anchorFromTrack() {
+    const track = boardRef.current?.querySelector('.act-track')
+    if (!(track instanceof HTMLElement)) return null
+    const marks = [...track.querySelectorAll<HTMLElement>('.act-mark')].flatMap((mark) => {
+      const minute = Number(mark.dataset.minute)
+      if (!Number.isFinite(minute)) return []
+      return [{ minute, centerPx: mark.offsetLeft + mark.offsetWidth / 2 }]
+    })
+    return anchorAtTrackCenter(marks, panRef.current, windowRef.current, track.clientWidth)
+  }
+
   function changeWindow(nextWindow: number) {
     stopInertia()
-    const nextPan = panAfterScale(panRef.current, windowRef.current, nextWindow)
+    const nextPan = panAfterScale(panRef.current, windowRef.current, nextWindow, anchorFromTrack())
     publishWindow(nextWindow, nextPan)
     setWindowMinutes(nextWindow)
     setPanMinute(nextPan)
@@ -726,6 +738,7 @@ function DayTrack(props: DayTrackProps) {
               <button
                 type="button"
                 className={country ? 'act-mark is-country' : `act-mark${glyph ? ' is-glyph tacho-icon' : ''}`}
+                data-minute={Math.min(...mark.events.map((event) => event.minute))}
                 style={{ left: mark.left, top, width: mark.width }}
                 aria-label={item.lines.join(', ') || item.title}
                 onClick={() => props.openDetail({ title: item.title, items: [item] })}

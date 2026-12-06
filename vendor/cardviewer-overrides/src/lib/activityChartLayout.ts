@@ -141,10 +141,49 @@ export function windowToScale(windowMinutes: number): number {
   return Math.round((100 * Math.log(FULL_DAY_MINUTES / clamped)) / Math.log(360))
 }
 
-export function panAfterScale(panMinute: number, previousWindow: number, nextWindow: number): number {
-  const center = panMinute + previousWindow / 2
-  const maxPan = FULL_DAY_MINUTES - nextWindow
-  return Math.max(0, Math.min(maxPan, Math.round(center - nextWindow / 2)))
+export type ScaleAnchor = {
+  /** Minuta značky, která má při změně měřítka zůstat na místě. */
+  minute: number
+  /** Její podíl na šířce stopy před změnou měřítka. */
+  fraction: number
+}
+
+/**
+ * Značka, jejíž štítek je nejblíž středu stopy.
+ * Měřítko pak drží její čas na stejném podílu šířky, takže štítek zůstane uprostřed.
+ * Značka dál od středu se nechytá a výřez se přibližuje kolem svého středu.
+ */
+export function anchorAtTrackCenter(
+  marks: readonly { minute: number; centerPx: number }[],
+  panMinute: number,
+  windowMinutes: number,
+  trackWidth: number,
+): ScaleAnchor | null {
+  if (!(trackWidth > 0) || !(windowMinutes > 0)) return null
+  const mid = trackWidth / 2
+  let best: { minute: number; distance: number } | null = null
+  for (const mark of marks) {
+    if (!Number.isFinite(mark.minute) || !Number.isFinite(mark.centerPx)) continue
+    const distance = Math.abs(mark.centerPx - mid)
+    if (!best || distance < best.distance) best = { minute: mark.minute, distance }
+  }
+  if (!best || best.distance > Math.max(36, trackWidth * 0.18)) return null
+  const fraction = (best.minute - panMinute) / windowMinutes
+  if (!Number.isFinite(fraction)) return null
+  return { minute: best.minute, fraction: Math.min(1, Math.max(0, fraction)) }
+}
+
+export function panAfterScale(
+  panMinute: number,
+  previousWindow: number,
+  nextWindow: number,
+  anchor: ScaleAnchor | null = null,
+): number {
+  const fraction = anchor ? anchor.fraction : 0.5
+  const anchorMinute = anchor ? anchor.minute : panMinute + previousWindow * 0.5
+  const maxPan = Math.max(0, FULL_DAY_MINUTES - nextWindow)
+  if (!Number.isFinite(anchorMinute) || !Number.isFinite(fraction)) return Math.max(0, Math.min(maxPan, panMinute))
+  return Math.max(0, Math.min(maxPan, anchorMinute - nextWindow * fraction))
 }
 
 /** Posun denního výřezu v minutách, včetně zlomků. Kraj dne ho zastaví. */
